@@ -61,19 +61,23 @@ jmp invalid
 
 
 pen:
-mov product_price,02
+mov product_price,02  
+mov product_name,offset name_pen
 jmp quantity_input
 
 notebook:
-mov product_price, 10
+mov product_price, 10 
+mov product_name,offset name_notebook
 jmp quantity_input
 
 pencil:
-mov product_price, 03
+mov product_price, 03 
+mov product_name,offset name_pencil
 jmp quantity_input
 
 highlighter:
-mov product_price, 03
+mov product_price, 03 
+mov product_name,offset name_highlighter
 jmp quantity_input
 
 
@@ -100,15 +104,18 @@ je butter
 jmp invalid
 
 milk:
-mov product_price,10
+mov product_price,10  
+mov product_name,offset name_milk
 jmp quantity_input  
 
 cheese:
-mov product_price,12
+mov product_price,12  
+mov product_name,offset name_cheese
 jmp quantity_input  
 
 butter:
-mov product_price,12
+mov product_price,12 
+mov product_name,offset name_butter
 jmp quantity_input 
 
 
@@ -138,19 +145,23 @@ je snickers
 jmp invalid
 
 kitkat:
-mov product_price,02
+mov product_price,02 
+mov product_name,offset name_kitkat
 jmp quantity_input 
 
 dairymilk:
-mov product_price,10
+mov product_price,10  
+mov product_name,offset name_dairymilk
 jmp quantity_input
 
 kinderjoy:
-mov product_price,10
+mov product_price,10  
+mov product_name,offset name_kinderjoy
 jmp quantity_input
 
 snickers:
-mov product_price,05
+mov product_price,05 
+mov product_name,offset name_snickers
 jmp quantity_input 
 
 ;quantity input
@@ -172,7 +183,28 @@ jl invalid
 cmp al,5
 jg invalid
 
-mov quantity,al
+mov quantity,al  
+mov item_quantity,al  
+
+; store product name
+
+mov si,0
+mov al,item_count
+mov ah,0
+mov si,ax
+
+mov bx,si
+shl bx,1
+
+mov ax,product_name
+mov products[bx],ax
+
+; store quantity
+
+mov al,item_quantity
+mov quantities[si],al
+
+inc item_count
 
 ;subtotal calculation
 
@@ -206,11 +238,59 @@ jmp invalid
 ;bill generation
  
 generate_bill:
-lea dx,msg_bill
+
+lea dx,msg_bill_header
 mov ah,09h
 int 21h
 
-;total bill print
+;product
+
+lea dx,msg_items
+mov ah,09h
+int 21h
+
+mov cl,item_count
+mov ch,0
+
+mov si,0
+
+print_loop:
+
+cmp si,cx
+je done_print
+
+mov bx,si
+shl bx,1
+
+mov dx,[products+bx]
+
+mov ah,09h
+int 21h
+
+lea dx,msg_qty_inline
+mov ah,09h
+int 21h
+
+mov dl,quantities[si]
+add dl,30h
+
+mov ah,02h
+int 21h
+
+lea dx,msg_newline
+mov ah,09h
+int 21h
+
+inc si
+jmp print_loop
+
+done_print:
+
+;total bill print 
+
+lea dx,msg_total
+mov ah,09h
+int 21h
 
 mov al,total
 mov ah,0h
@@ -228,7 +308,8 @@ int 21h
 mov ah,02h
 mov dl,bh
 add dl,30h
-int 21h
+int 21h  
+
 
 ;discount
 
@@ -313,7 +394,7 @@ mov dl,bh
 add dl,30h
 int 21h 
 
-lea dx,msg_final
+lea dx,msg_final_amount
 mov ah,09h
 int 21h
 
@@ -456,7 +537,14 @@ final_bill db 0h
 product_price db 0h
 quantity db 0h
 subtotal db 0h
-game_reward db 01h
+game_reward db 01h   
+selected_product db ?
+item_quantity db ?  
+product_name dw ?  
+products dw 10 dup(?)
+quantities db 10 dup(?)
+
+item_count db 0
 
 ;=========Massages========
 
@@ -516,22 +604,26 @@ db 'Quantity(1-5): $'
 msg_more db 0dh,0ah
 db 'More Shopping? 1=Yes 0=No : $'
 
-msg_bill db 0dh,0ah
-db 'Total Bill: $'
 
-msg_discount db 0dh,0ah
-db 'Discount: $'
-
-msg_final db 0dh,0ah  
+msg_bill_header db 0dh,0ah  
 db 'Dear Customer -_- Thanks for shopping',0dh,0ah
 db '=====================================',0dh,0ah 
 db '           Take Love                 ',0dh,0ah 
 db '             From                    ',0dh,0ah 
 db '          Abid Hasan                 ',0dh,0ah
-db '          SEU CSE 65                 ',0dh,0ah
-db '=====================================',0dh,0ah   
-db '-------------------------------------',0dh,0ah
-db 'Final Bill: $'
+db '          SEU CSE 65                 ',0dh,0ah  
+db '=====================================',0dh,0ah
+db '          FINAL BILL             ',0dh,0ah
+db '=====================================$'  
+
+msg_total db 0dh,0ah
+db 'Total Amount  : $'
+
+msg_discount db 0dh,0ah
+db 'Discount      : $'
+
+msg_final_amount db 0dh,0ah
+db 'Final Amount  : $'
 
 msg_code db 0dh,0ah
 db '--------------------------------------',0dh,0ah
@@ -565,4 +657,25 @@ db 'Updated Bill: $'
 
 msg_invalid db 0dh,0ah 
 db '                       ',0dh,0ah
-db 'Invalid Input$'
+db 'Invalid Input$'   
+
+name_pen db 'Pen$'
+name_notebook db 'Notebook$'
+name_pencil db 'Pencil$'
+name_highlighter db 'Highlighter$'
+
+name_milk db 'Milk$'
+name_cheese db 'Cheese$'
+name_butter db 'Butter$'
+
+name_kitkat db 'Kitkat$'
+name_dairymilk db 'DairyMilk$'
+name_kinderjoy db 'KinderJoy$'
+name_snickers db 'Snickers$' 
+msg_items db 0dh,0ah
+db 'Purchased Items:',0dh,0ah
+db '------------------------',0dh,0ah,'$'
+
+msg_qty_inline db '  Qty: $'
+
+msg_newline db 0dh,0ah,'$'
