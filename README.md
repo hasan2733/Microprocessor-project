@@ -67,7 +67,7 @@ The code provides:
 
 ---
 
-## Lucky Game Zone
+## Gambling Zone
 
 After bill generation, users can play a small guessing game.
 
